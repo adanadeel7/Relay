@@ -29,7 +29,12 @@ function isJwtError(err: unknown): err is Error {
 }
 
 
-const errorHandler : ErrorRequestHandler = (err, _req, res, _next) => { 
+const errorHandler : ErrorRequestHandler = (err, _req, res, next) => { 
+  const header = res.headersSent
+  if (header) { 
+    next(err) 
+    return 
+  }
   let statusCode = 500 
   let code = 'INTERNAL_SERVER_ERROR'
   let message = 'Something went wrong. Please try again later'

@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
+import errorHandler from "./middlewares/errorHandler";
 
 const app = express();
 const allowedOrigin = process.env.APP_URL?.replace(/\/+$/, "");
@@ -26,6 +27,7 @@ app.get("/health", (req,res) => {
     })
 } )
 
+app.use(errorHandler)
 
 export default app 
 
