@@ -149,6 +149,7 @@ async function resendVerifcationHandler(req : Request, res: Response) {
 
 
 
+
 export {
-  registerHandler
+  registerHandler,resendVerifcationHandler
 }
