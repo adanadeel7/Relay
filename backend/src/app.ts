@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import errorHandler from "./middlewares/errorHandler";
+import authRouter from "./routes/auth.routes";
 
 const app = express();
 const allowedOrigin = process.env.APP_URL?.replace(/\/+$/, "");
@@ -26,7 +27,7 @@ app.get("/health", (req,res) => {
         status : "ok"
     })
 } )
-
+app.use('/api/auth',authRouter)
 app.use(errorHandler)
 
 export default app 

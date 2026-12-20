@@ -1,13 +1,10 @@
 import { User } from "../models/user.models";
 import { Request, Response } from "express";
+import { z } from "zod";
 
 import {
   registerSchema,
-  loginSchema,
-  forgotPasswordSchema,
   resendVerificationSchema,
-  verifyEmailSchema,
-  resetPasswordSchema,
 } from "../schemas/auth.schema";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
@@ -30,7 +27,7 @@ function getEmailVerifySecret(): string {
   }
   return crypto
     .createHmac("sha256", getJwtAccessSecret())
-    .update("question-bank:email-verify:v1")
+    .update("relay:email-verify:v1")
     .digest("hex");
 }
 
@@ -70,81 +67,56 @@ async function sendVerificationEmail(
   );
 }
 
-async function registerHandler(req: Request, res: Response) {
-  try {
-    const result = registerSchema.safeParse(req.body);
+async function registerHandler(_req: Request, res: Response) {
+  const { name, email, password } =
+    res.locals.validated.body as z.infer<typeof registerSchema>;
+  const normalizedEmail = email.toLowerCase().trim();
 
-    if (!result.success) {
-      return res.status(400).json({
-        message: "Invalid data",
-        errors: result.error.flatten(),
-      });
-    }
+  const existingUser = await User.findOne({ email: normalizedEmail });
 
-    const { name, email, password } = result.data;
-    const normalizedEmail = email.toLowerCase().trim();
-
-    const existingUser = await User.findOne({ email: normalizedEmail });
-
-    if (existingUser) {
-      await hashPassword(password);
-      return res.status(201).json({
-        message:
-          "If this email is eligible, a verification link has been sent.",
-      });
-    }
-
-    const passwordHash = await hashPassword(password);
-    const newlyCreatedUser = await User.create({
-      name,
-      email: normalizedEmail,
-      password: passwordHash,
-      isEmailVerified: false,
-      twoFactorEnabled: false,
-    });
-
-    try {
-      await sendVerificationEmail(newlyCreatedUser.email, newlyCreatedUser.id);
-    } catch (emailError) {
-      console.error("Failed to send verification email:", emailError);
-    }
+  if (existingUser) {
+    await hashPassword(password);
     return res.status(201).json({
-      message: "If this email is eligible, a verification link has sent.",
-    });
-  } catch (error) {
-    console.error("Register error:", error);
-    return res.status(500).json({
-      message: "Internal Error",
+      message:
+        "If this email is eligible, a verification link has been sent.",
     });
   }
+
+  const passwordHash = await hashPassword(password);
+  const newlyCreatedUser = await User.create({
+    name,
+    email: normalizedEmail,
+    password: passwordHash,
+    isEmailVerified: false,
+    twoFactorEnabled: false,
+  });
+
+  try {
+    await sendVerificationEmail(newlyCreatedUser.email, newlyCreatedUser.id);
+  } catch (emailError) {
+    console.error("Failed to send verification email:", emailError);
+  }
+
+  return res.status(201).json({
+    message: "If this email is eligible, a verification link has been sent.",
+  });
 }
 
-async function resendVerifcationHandler(req : Request, res: Response) {
-  const result = resendVerificationSchema.safeParse(req.body)
+async function resendVerifcationHandler(_req: Request, res: Response) {
+  const { email } =
+    res.locals.validated.body as z.infer<typeof resendVerificationSchema>;
 
-  if(!result.success) { 
-    return res.status(400).json({
-      message : "Invalid data", 
-      errors : result.error.flatten()
-    })
+  const normalizedEmail = email.toLowerCase().trim();
+  const genericMessage =
+    "If an unverified account with this email exists, a verification link has been sent.";
+
+  const user = await User.findOne({ email: normalizedEmail });
+
+  if (user && !user.isEmailVerified) {
+    await sendVerificationEmail(user.email, user.id);
   }
 
-  const normalizedEmail = result.data.email.toLowerCase().trim()
-  const genericMessage = "    If an unverified account with this email exists, a verification link has been sent.";
-
-  try { 
-    const user = await User.findOne({email : normalizedEmail})
-
-    if(user && !user.isEmailVerified) { 
-      await sendVerificationEmail(user.email, user.id)
-    }
-
-    return res.status(200).json({message : genericMessage})
-  } catch(error) { 
-    console.error("Resend Verification error:",error)
-    return res.status(500).json({message : "Internal Error"})
-  }
-
+  return res.status(200).json({ message: genericMessage });
 }
 
 
