@@ -119,7 +119,33 @@ async function registerHandler(req: Request, res: Response) {
   }
 }
 
+async function resendVerifcationHandler(req : Request, res: Response) {
+  const result = resendVerificationSchema.safeParse(req.body)
 
+  if(!result.success) { 
+    return res.status(400).json({
+      message : "Invalid data", 
+      errors : result.error.flatten()
+    })
+  }
+
+  const normalizedEmail = result.data.email.toLowerCase().trim()
+  const genericMessage = "    If an unverified account with this email exists, a verification link has been sent.";
+
+  try { 
+    const user = await User.findOne({email : normalizedEmail})
+
+    if(user && !user.isEmailVerified) { 
+      await sendVerificationEmail(user.email, user.id)
+    }
+
+    return res.status(200).json({message : genericMessage})
+  } catch(error) { 
+    console.error("Resend Verification error:",error)
+    return res.status(500).json({message : "Internal Error"})
+  }
+
+}
 
 
 
