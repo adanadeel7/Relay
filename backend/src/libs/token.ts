@@ -46,3 +46,16 @@ export function verifyRefreshToken(token: string) {
     jti?: string;
   };
 }
+
+
+export function verifyAccessToken(token: string) {
+  const secret = process.env.JWT_ACCESS_SECRET;
+  if (!secret) throw new Error("JWT_ACCESS_SECRET is not defined");
+
+  return jwt.verify(token, secret, { algorithms: ["HS256"] }) as {
+    sub: string;
+    tokenVersion: number;
+  };
+}
+
+
