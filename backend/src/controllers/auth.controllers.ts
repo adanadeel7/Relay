@@ -3,7 +3,8 @@ import { Request, Response } from "express";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
-
+import { Organization } from "../models/Organization.models";
+import { Membership } from "../models/Membership.models";
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -36,6 +37,18 @@ function isEmailOnCooldown(key: string): boolean {
   }
   emailCooldowns.set(key, now + EMAIL_COOLDOWN_MS);
   return false;
+}
+
+function generateOrgSlug(name: string): string {
+  const base =
+    name
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "workspace";
+
+  const suffix = crypto.randomBytes(3).toString("hex");
+  return `${base}-${suffix}`;
 }
 
 function getRefreshCookieOptions() {
@@ -156,6 +169,18 @@ async function registerHandler(_req: Request, res: Response) {
     password: passwordHash,
     isEmailVerified: false,
     twoFactorEnabled: false,
+  });
+
+  const org = await Organization.create({
+    name: `${name}'s Workspace`,
+    slug: generateOrgSlug(name),
+    author: newlyCreatedUser._id,
+  });
+
+  await Membership.create({
+    userId: newlyCreatedUser._id,
+    orgId: org._id,
+    role: "owner",
   });
 
   try {

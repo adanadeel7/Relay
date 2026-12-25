@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import errorHandler from "./middlewares/errorHandler";
 import authRouter from "./routes/auth.routes";
+import orgRouter from "./routes/org.routes";
 
 const app = express();
 const allowedOrigin = process.env.APP_URL?.replace(/\/+$/, "");
@@ -13,7 +14,12 @@ app.use(
     cors({
         origin: allowedOrigin || false,
         credentials: true,
-        allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+        allowedHeaders: [
+            "Content-Type",
+            "Authorization",
+            "X-Requested-With",
+            "x-org-id",
+        ],
     })
 );
 app.use(express.json());
@@ -28,6 +34,7 @@ app.get("/health", (req,res) => {
     })
 } )
 app.use('/api/auth',authRouter)
+app.use("/api/orgs", orgRouter);
 app.use(errorHandler)
 
 export default app 
