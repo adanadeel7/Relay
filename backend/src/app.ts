@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import errorHandler from "./middlewares/errorHandler";
+import { AppError } from "./errors/AppErrors";
 import authRouter from "./routes/auth.routes";
 import orgRouter from "./routes/org.routes";
 
@@ -35,6 +36,17 @@ app.get("/health", (req,res) => {
 } )
 app.use('/api/auth',authRouter)
 app.use("/api/orgs", orgRouter);
+
+app.use((req, _res, next) => {
+    next(
+        new AppError(
+            `Route not found: ${req.method} ${req.originalUrl}`,
+            404,
+            "ROUTE_NOT_FOUND",
+        ),
+    );
+});
+
 app.use(errorHandler)
 
 export default app 
