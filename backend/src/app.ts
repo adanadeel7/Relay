@@ -6,6 +6,7 @@ import errorHandler from "./middlewares/errorHandler";
 import { AppError } from "./errors/AppErrors";
 import authRouter from "./routes/auth.routes";
 import orgRouter from "./routes/org.routes";
+import { workflowRouter } from "./routes/workflow.routes";
 
 const app = express();
 const allowedOrigin = process.env.APP_URL?.replace(/\/+$/, "");
@@ -36,6 +37,7 @@ app.get("/health", (req,res) => {
 } )
 app.use('/api/auth',authRouter)
 app.use("/api/orgs", orgRouter);
+app.use("/api/workflows", workflowRouter);
 
 app.use((req, _res, next) => {
     next(
