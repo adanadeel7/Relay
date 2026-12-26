@@ -7,6 +7,9 @@ import { AppError } from "./errors/AppErrors";
 import authRouter from "./routes/auth.routes";
 import orgRouter from "./routes/org.routes";
 import { workflowRouter } from "./routes/workflow.routes";
+import hooksRoutes from "./routes/hooks.routes";
+import executionsRoutes from "./routes/executions.routes";
+
 
 const app = express();
 const allowedOrigin = process.env.APP_URL?.replace(/\/+$/, "");
@@ -38,6 +41,9 @@ app.get("/health", (req,res) => {
 app.use('/api/auth',authRouter)
 app.use("/api/orgs", orgRouter);
 app.use("/api/workflows", workflowRouter);
+app.use("/hooks", hooksRoutes);
+app.use("/api/executions", executionsRoutes);
+
 
 app.use((req, _res, next) => {
     next(
@@ -48,6 +54,8 @@ app.use((req, _res, next) => {
         ),
     );
 });
+
+
 
 app.use(errorHandler)
 
