@@ -1,4 +1,12 @@
-import { NodeHandler, NodeExecutionResult, ExecutionResults } from "./types";
+import { Types } from "mongoose";
+import {
+  NodeHandler,
+  NodeExecutionResult,
+  ExecutionResults,
+  NodeExecutionContext,
+} from "./types";
+import { Credential, type ICredential } from "../models/Credential.models";
+import { decryptSecret } from "../utils/encryption";
 
 type IfOperator = "equals" | "not_equals" | "gt" | "lt" | "contains";
 
@@ -13,6 +21,7 @@ interface HttpConfig {
   method?: string;
   headers?: Record<string, string>;
   body?: unknown;
+  credentialId?: string;
 }
 
 function evaluateCondition(left: unknown, operator: IfOperator, right: unknown): boolean {
@@ -66,10 +75,59 @@ const ifHandler: NodeHandler<IfConfig> = async (
   };
 };
 
+async function applyCredentialHeaders(
+  credentialId: string,
+  orgId: string | undefined,
+  headers: Record<string, string>,
+): Promise<void> {
+  if (!orgId) {
+    throw new Error("Missing organization context for credential lookup.");
+  }
+
+  if (!Types.ObjectId.isValid(credentialId)) {
+    throw new Error("Invalid credentialId on HTTP node.");
+  }
+
+  const cred = await Credential.findOne({ _id: credentialId, orgId })
+    .select("+encryptedData +iv +authTag")
+    .lean<ICredential | null>();
+
+  if (!cred) {
+    throw new Error("Referenced credential not found in this organization.");
+  }
+
+  const secret = decryptSecret<Record<string, string>>({
+    encryptedData: cred.encryptedData,
+    iv: cred.iv,
+    authTag: cred.authTag,
+  });
+
+  switch (cred.type) {
+    case "BEARER_TOKEN":
+      headers["Authorization"] = `Bearer ${secret.token}`;
+      break;
+    case "API_KEY":
+      headers[secret.headerName || "X-API-Key"] = secret.apiKey;
+      break;
+    case "BASIC_AUTH": {
+      const encoded = Buffer.from(
+        `${secret.username}:${secret.password}`,
+      ).toString("base64");
+      headers["Authorization"] = `Basic ${encoded}`;
+      break;
+    }
+    case "CUSTOM_HEADER":
+      headers[secret.headerName] = secret.value;
+      break;
+  }
+}
+
 const httpHandler: NodeHandler<HttpConfig> = async (
-  config: HttpConfig
+  config: HttpConfig,
+  _results: ExecutionResults,
+  context?: NodeExecutionContext,
 ): Promise<NodeExecutionResult> => {
-  const { url, method = "GET", headers = {}, body } = config;
+  const { url, method = "GET", headers = {}, body, credentialId } = config;
 
   if (!url || typeof url !== "string") {
     throw new Error("HTTP node requires a valid 'url' string.");
@@ -83,6 +141,11 @@ const httpHandler: NodeHandler<HttpConfig> = async (
     normalizedMethod !== "HEAD";
 
   const finalHeaders: Record<string, string> = { ...headers };
+
+  if (credentialId) {
+    await applyCredentialHeaders(credentialId, context?.orgId, finalHeaders);
+  }
+
   let serializedBody: string | undefined;
 
   if (hasBody) {
