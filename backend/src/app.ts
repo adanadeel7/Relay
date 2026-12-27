@@ -9,6 +9,7 @@ import orgRouter from "./routes/org.routes";
 import { workflowRouter } from "./routes/workflow.routes";
 import hooksRoutes from "./routes/hooks.routes";
 import executionsRoutes from "./routes/executions.routes";
+import credentialRoutes from "./routes/credential.routes";
 
 
 const app = express();
@@ -43,6 +44,7 @@ app.use("/api/orgs", orgRouter);
 app.use("/api/workflows", workflowRouter);
 app.use("/hooks", hooksRoutes);
 app.use("/api/executions", executionsRoutes);
+app.use("/api/credentials", credentialRoutes);
 
 
 app.use((req, _res, next) => {
