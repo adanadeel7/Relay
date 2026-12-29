@@ -3,24 +3,24 @@ import nodemailer, { Transporter } from "nodemailer";
 let cachedTransporter: Transporter | null = null;
 
 function getTransporter(): Transporter | null {
-  if (
-    !process.env.BREVO_SMTP_HOST ||
-    !process.env.BREVO_SMTP_PORT ||
-    !process.env.BREVO_SMTP_USER ||
-    !process.env.BREVO_SMTP_KEY
-  ) {
+  const host = process.env.BREVO_SMTP_HOST?.trim();
+  const portRaw = process.env.BREVO_SMTP_PORT?.trim();
+  const user = process.env.BREVO_SMTP_USER?.trim();
+  const pass = process.env.BREVO_SMTP_KEY?.trim();
+
+  if (!host || !portRaw || !user || !pass) {
     return null;
   }
 
   if (!cachedTransporter) {
-    const port = Number(process.env.BREVO_SMTP_PORT);
+    const port = Number(portRaw);
     cachedTransporter = nodemailer.createTransport({
-      host: process.env.BREVO_SMTP_HOST,
+      host,
       port,
       secure: port === 465,
       auth: {
-        user: process.env.BREVO_SMTP_USER,
-        pass: process.env.BREVO_SMTP_KEY,
+        user,
+        pass,
       },
     });
   }
@@ -39,7 +39,7 @@ export async function sendEmail(to: string, subject: string, html: string) {
   }
 
   await transporter.sendMail({
-    from: process.env.EMAIL_FROM,
+    from: process.env.EMAIL_FROM?.trim(),
     to,
     subject,
     html,

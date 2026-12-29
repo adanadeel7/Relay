@@ -6,7 +6,7 @@ import { AppError } from "../errors/AppErrors";
 
 const router = Router();
 
-router.post("/:workflowId", async (req: Request, res: Response) => {
+const handleHookTrigger = async (req: Request, res: Response) => {
   const rawWorkflowId = req.params.workflowId;
   const workflowId = Array.isArray(rawWorkflowId)
     ? rawWorkflowId[0]
@@ -25,13 +25,19 @@ router.post("/:workflowId", async (req: Request, res: Response) => {
     throw new AppError("Workflow is not active.", 400, "WORKFLOW_INACTIVE");
   }
 
-  const execution = await runWorkflow(workflow, req.body);
+  const triggerPayload =
+    req.method === "GET" ? req.query : (req.body ?? {});
+
+  const execution = await runWorkflow(workflow, triggerPayload);
 
   return res.status(200).json({
     executionId: execution._id,
     status: execution.status,
     nodeLogs: execution.nodeLogs,
   });
-});
+};
+
+router.post("/:workflowId", handleHookTrigger);
+router.get("/:workflowId", handleHookTrigger);
 
 export default router;

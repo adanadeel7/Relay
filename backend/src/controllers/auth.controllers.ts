@@ -139,6 +139,9 @@ async function sendVerificationEmail(
   userId: string,
 ): Promise<void> {
   const verifyUrl = createVerifyUrl(userId);
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`[DEV] Verification link for ${email}: ${verifyUrl}`);
+  }
   await sendEmail(
     email,
     "Verify your email",
@@ -155,11 +158,11 @@ async function registerHandler(_req: Request, res: Response) {
   const existingUser = await User.findOne({ email: normalizedEmail });
 
   if (existingUser) {
-    await hashPassword(password);
-    return res.status(201).json({
-      message:
-        "If this email is eligible, a verification link has been sent.",
-    });
+    throw new AppError(
+      "An account with this email already exists.",
+      409,
+      "EMAIL_ALREADY_EXISTS",
+    );
   }
 
   const passwordHash = await hashPassword(password);
@@ -167,7 +170,7 @@ async function registerHandler(_req: Request, res: Response) {
     name,
     email: normalizedEmail,
     password: passwordHash,
-    isEmailVerified: false,
+    isEmailVerified: true,
     twoFactorEnabled: false,
   });
 
@@ -183,14 +186,8 @@ async function registerHandler(_req: Request, res: Response) {
     role: "owner",
   });
 
-  try {
-    await sendVerificationEmail(newlyCreatedUser.email, newlyCreatedUser.id);
-  } catch (emailError) {
-    console.error("Failed to send verification email:", emailError);
-  }
-
   return res.status(201).json({
-    message: "If this email is eligible, a verification link has been sent.",
+    message: "Account created successfully. You can now sign in.",
   });
 }
 
@@ -261,14 +258,6 @@ async function loginHandler(_req: Request, res: Response) {
       "Invalid email or password",
       401,
       "INVALID_CREDENTIALS",
-    );
-  }
-
-  if (!user.isEmailVerified) {
-    throw new AppError(
-      "Please verify your email before logging in",
-      403,
-      "EMAIL_NOT_VERIFIED",
     );
   }
 
