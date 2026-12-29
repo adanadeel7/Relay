@@ -13,19 +13,42 @@ import credentialRoutes from "./routes/credential.routes";
 
 
 const app = express();
-const allowedOrigin = process.env.APP_URL?.replace(/\/+$/, "");
+const configuredOrigin = process.env.APP_URL?.trim().replace(/\/+$/, "");
+const devOrigins = new Set([
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+]);
+if (configuredOrigin) {
+    devOrigins.add(configuredOrigin);
+}
 
-app.use(helmet());
+const corsOptions: cors.CorsOptions = {
+    origin(origin, callback) {
+        if (!origin) return callback(null, true);
+        if (configuredOrigin && origin === configuredOrigin) {
+            return callback(null, true);
+        }
+        if (process.env.NODE_ENV !== "production" && devOrigins.has(origin)) {
+            return callback(null, true);
+        }
+        return callback(null, false);
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+        "Content-Type",
+        "Authorization",
+        "X-Requested-With",
+        "x-org-id",
+    ],
+};
+
+app.use(cors(corsOptions));
 app.use(
-    cors({
-        origin: allowedOrigin || false,
-        credentials: true,
-        allowedHeaders: [
-            "Content-Type",
-            "Authorization",
-            "X-Requested-With",
-            "x-org-id",
-        ],
+    helmet({
+        crossOriginResourcePolicy: { policy: "cross-origin" },
     })
 );
 app.use(express.json());
