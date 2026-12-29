@@ -1,7 +1,66 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Instrument Serif", serif;
-  --font-body: "Inter", system-ui, sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+
+  --color-brand: #63cfff;
+  --color-brand-hover: #42c2fb;
+  --color-brand-ink: #091e2c;
+  --color-accent: #ff9f63;
+  --color-accent-hover: #f28948;
+  --color-accent-soft: #fff4ec;
+  --color-brand-soft: #eefaff;
 }
 
+@layer base {
+  html,
+  body {
+    font-family: var(--font-body);
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  h1,
+  h2,
+  .font-serif-display {
+    font-family: var(--font-display);
+  }
+}
+
+.btn-primary {
+  background-color: var(--color-brand);
+  color: var(--color-brand-ink);
+  font-weight: 600;
+  transition: background-color 150ms ease, transform 100ms ease, box-shadow 150ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--color-brand-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-accent {
+  background-color: var(--color-accent);
+  color: #ffffff;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+.btn-accent:hover:not(:disabled) {
+  background-color: var(--color-accent-hover);
+}
+
+.react-flow__handle {
+  width: 10px !important;
+  height: 10px !important;
+  border: 2px solid #ffffff !important;
+}
